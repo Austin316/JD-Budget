@@ -53,6 +53,9 @@ textarea{width:100%;min-height:60px;box-sizing:border-box}
 .div{border:0;height:2px;margin:22px 0 8px;background:linear-gradient(90deg,transparent,#6ee7b7,#a78bfa,transparent);opacity:.75}
 .yel input{background:rgba(250,204,21,.55)}.grn input{background:rgba(34,197,94,.55)}
 @media print{#ub,#bk,#ex,#im,#sy{display:none}.grip{display:none}*{-webkit-print-color-adjust:exact;print-color-adjust:exact}button{display:none}.card{break-inside:avoid}}
+.dbtn{min-width:150px;text-align:left;padding:1px 8px;font-size:14px;background:var(--bg)}.dbtn:hover{border-color:var(--ac)}
+.cal{position:fixed;z-index:50;width:252px;background:#0c1220;border:1px solid var(--bd);border-radius:10px;padding:8px;box-shadow:0 10px 30px rgba(0,0,0,.6)}.ch{display:flex;align-items:center;justify-content:space-between;margin-bottom:6px}.cg{display:grid;grid-template-columns:repeat(7,1fr);gap:2px}.cw{text-align:center;color:var(--mu);font-size:12px;padding:2px 0}.cd{padding:5px 0;font-size:13px;border-color:transparent}.cd:hover{border-color:var(--ac)}.co{color:var(--mu);opacity:.5}.ct{border-color:var(--ac)}.cs{background:var(--ac);color:#04060d;font-weight:700}.cf{display:flex;justify-content:space-between;margin-top:6px}
+@media print{.cal{display:none}.dbtn{display:inline-block!important;border:0}}
 </style></head><body><div id="sky"><canvas id="cv"></canvas><i class="hal"></i></div><main>
 <h1>Budget<button id="ub" type="button" disabled>↶ Undo</button><button id="bk" type="button" title="Download an Excel copy">↓ Excel</button><button id="ex" type="button" title="Save all data to a file you can restore later">⇩ Export</button><button id="im" type="button" title="Load data from an exported file">⇧ Import</button><button id="sy" type="button" title="Sign in to sync across devices">☁ Sync</button><input id="imf" type="file" accept=".json,application/json" hidden></h1><div id="st">Loading…</div><div id="app"></div>
 </main>
@@ -107,9 +110,32 @@ function grip(a,i){const g=h('span',{class:'grip',title:'Drag to reorder'});
   g.addEventListener('pointermove',mm);g.addEventListener('pointerup',end);g.addEventListener('pointercancel',end)});
  return g}
 function btn(t,f,c){return h('button',{class:c||'',onclick:f,type:'button'},t)}
+let calEl=null;
+function closeCal(){if(calEl){calEl.remove();calEl=null;removeEventListener('pointerdown',calOut,true);removeEventListener('keydown',calKey)}}
+function calOut(e){if(calEl&&!calEl.contains(e.target)&&!e.target.closest('.dbtn'))closeCal()}
+function calKey(e){if(e.key==='Escape')closeCal()}
+const ymd=d=>d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');
+function openCal(p,anchor){const was=calEl&&calEl._p===p;closeCal();if(was)return;
+ const sel=p.date?new Date(p.date+'T12:00:00'):new Date();let view=new Date(sel.getFullYear(),sel.getMonth(),1);
+ const el=h('div',{class:'cal'});el._p=p;calEl=el;
+ const pick=d=>{p.date=ymd(d);S.periods.sort((a,b)=>(a.date||'').localeCompare(b.date||''));closeCal();changed();render()};
+ const draw=()=>{el.replaceChildren();const y=view.getFullYear(),m=view.getMonth(),t=ymd(new Date());
+  const nav=n=>()=>{view=new Date(y,m+n,1);draw()};
+  el.append(h('div',{class:'ch'},btn('◀',nav(-1),'x'),h('b',{},view.toLocaleString('en-US',{month:'long',year:'numeric'})),btn('▶',nav(1),'x')));
+  const g=h('div',{class:'cg'});'SMTWTFS'.split('').forEach(c=>g.append(h('span',{class:'cw'},c)));
+  const start=new Date(y,m,1-new Date(y,m,1).getDay());
+  for(let k=0;k<42;k++){const d=new Date(start.getFullYear(),start.getMonth(),start.getDate()+k),v=ymd(d);
+   g.append(h('button',{type:'button',class:'cd'+(d.getMonth()!==m?' co':'')+(v===t?' ct':'')+(p.date===v?' cs':''),onclick:()=>pick(d)},String(d.getDate())))}
+  el.append(g,h('div',{class:'cf'},btn('Today',()=>pick(new Date()),'add'),btn('Close',closeCal,'x')))};
+ draw();document.body.append(el);
+ const b=anchor.getBoundingClientRect(),w=el.offsetWidth,hh=el.offsetHeight;
+ let x=Math.min(Math.max(8,b.left),innerWidth-w-8),y2=b.bottom+4;if(y2+hh>innerHeight-8)y2=Math.max(8,b.top-hh-4);
+ el.style.left=x+'px';el.style.top=y2+'px';
+ setTimeout(()=>{addEventListener('pointerdown',calOut,true);addEventListener('keydown',calKey)},0)}
+addEventListener('scroll',()=>closeCal(),{passive:true});addEventListener('resize',()=>closeCal());
 function period(p,i){
  const rem=h('span',{class:'rem'}),info=h('span'),box=h('div',{class:'card'});
- const date=inp(p,'date','Date',false);date.type='date';date.addEventListener('blur',()=>{const o=S.periods.map(x=>x.date||'').join();S.periods.sort((a,b)=>(a.date||'').localeCompare(b.date||''));if(o!==S.periods.map(x=>x.date||'').join()||(p.date||'').slice(0,7)!==m0){changed();render()}});const m0=(p.date||'').slice(0,7);
+ const date=h('button',{type:'button',class:'dbtn',title:'Pick a date',onclick:()=>openCal(p,date)},p.date?new Date(p.date+'T12:00:00').toLocaleDateString('en-US',{weekday:'short',month:'short',day:'numeric',year:'numeric'}):'📅 Pick date');
  const pay=inp(p,'pay','Paycheck',true,'a');
  calc.push(()=>{const r=num(p.pay)-sum(p.bills);rem.textContent='Left: '+fmt(r);rem.className='rem '+(r<0?'neg':'pos');info.textContent='Pending '+fmt(sum(p.bills.filter(b=>b.s==='p')))+' · Deducted '+fmt(sum(p.bills.filter(b=>b.s==='d')))});
  if(p.closed)box.style.opacity=.6;
@@ -133,7 +159,6 @@ function render(){
  const g=[];S.periods.forEach((p,i)=>{if(p.closed&&!showClosed)return;const m=(p.date||'').slice(0,7);let r=g[g.length-1];if(!r||r.m!==m){r={m,els:[]};g.push(r)}r.els.push(period(p,i))});
  g.forEach(r=>{const d=r.m?new Date(r.m+'-15'):null;app.append(h('div',{class:'mh'},d?d.toLocaleString('en-US',{month:'long',year:'numeric'}):'No date'),h('div',{class:'mrow'},...r.els))});
  app.append(btn('+ Pay period',()=>{S.periods.push({date:'',pay:null,bills:[]});render()},'add'));
- const nc=S.periods.filter(p=>p.closed).length;if(nc)app.append(' ',btn((showClosed?'Hide':'Show')+' closed ('+nc+')',()=>{showClosed=!showClosed;render()},'add'));
  const ta=h('textarea',{value:S.notes||'',placeholder:'Notes'});ta.addEventListener('input',()=>{S.notes=ta.value;changed()});
  app.append(h('hr',{class:'div'}));
  app.append(h('div',{class:'grid'},list('Monthly bills','monthly',[{k:'n',ph:'Bill'},{k:'a',ph:'Amount',num:1},{k:'due',ph:'Due',s:1}],true),list('Balances','balances',[{k:'n',ph:'Account'},{k:'a',ph:'Balance',num:1}],true),list('Other balances','other',[{k:'n',ph:'Account'},{k:'a',ph:'Balance',num:1}],true),list('Subscriptions','subs',[{k:'n',ph:'Name'},{k:'a',ph:'Amount',num:1},{k:'due',ph:'Due',s:1}],false),h('div',{class:'sec'},h('h2',{},'Notes'),ta)));calc.forEach(f=>f())}
