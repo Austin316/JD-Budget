@@ -159,6 +159,7 @@ function render(){
  const g=[];S.periods.forEach((p,i)=>{if(p.closed&&!showClosed)return;const m=(p.date||'').slice(0,7);let r=g[g.length-1];if(!r||r.m!==m){r={m,els:[]};g.push(r)}r.els.push(period(p,i))});
  g.forEach(r=>{const d=r.m?new Date(r.m+'-15'):null;app.append(h('div',{class:'mh'},d?d.toLocaleString('en-US',{month:'long',year:'numeric'}):'No date'),h('div',{class:'mrow'},...r.els))});
  app.append(btn('+ Pay period',()=>{S.periods.push({date:'',pay:null,bills:[]});render()},'add'));
+ const nc=S.periods.filter(p=>p.closed).length;if(nc)app.append(' ',btn((showClosed?'Hide':'Show')+' closed ('+nc+')',()=>{showClosed=!showClosed;render()},'add'));
  const ta=h('textarea',{value:S.notes||'',placeholder:'Notes'});ta.addEventListener('input',()=>{S.notes=ta.value;changed()});
  app.append(h('hr',{class:'div'}));
  app.append(h('div',{class:'grid'},list('Monthly bills','monthly',[{k:'n',ph:'Bill'},{k:'a',ph:'Amount',num:1},{k:'due',ph:'Due',s:1}],true),list('Balances','balances',[{k:'n',ph:'Account'},{k:'a',ph:'Balance',num:1}],true),list('Other balances','other',[{k:'n',ph:'Account'},{k:'a',ph:'Balance',num:1}],true),list('Subscriptions','subs',[{k:'n',ph:'Name'},{k:'a',ph:'Amount',num:1},{k:'due',ph:'Due',s:1}],false),h('div',{class:'sec'},h('h2',{},'Notes'),ta)));calc.forEach(f=>f())}
