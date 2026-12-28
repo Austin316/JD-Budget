@@ -109,7 +109,7 @@ function grip(a,i){const g=h('span',{class:'grip',title:'Drag to reorder'});
 function btn(t,f,c){return h('button',{class:c||'',onclick:f,type:'button'},t)}
 function period(p,i){
  const rem=h('span',{class:'rem'}),info=h('span'),box=h('div',{class:'card'});
- const date=inp(p,'date','Date',false);date.type='date';date.addEventListener('change',()=>{S.periods.sort((a,b)=>(a.date||'').localeCompare(b.date||''));render()});
+ const date=inp(p,'date','Date',false);date.type='date';date.addEventListener('blur',()=>{const o=S.periods.map(x=>x.date||'').join();S.periods.sort((a,b)=>(a.date||'').localeCompare(b.date||''));if(o!==S.periods.map(x=>x.date||'').join()||(p.date||'').slice(0,7)!==m0){changed();render()}});const m0=(p.date||'').slice(0,7);
  const pay=inp(p,'pay','Paycheck',true,'a');
  calc.push(()=>{const r=num(p.pay)-sum(p.bills);rem.textContent='Left: '+fmt(r);rem.className='rem '+(r<0?'neg':'pos');info.textContent='Pending '+fmt(sum(p.bills.filter(b=>b.s==='p')))+' · Deducted '+fmt(sum(p.bills.filter(b=>b.s==='d')))});
  if(p.closed)box.style.opacity=.6;
